@@ -108,6 +108,12 @@ kbd b{font-weight:700;margin-inline-end:4px;opacity:.85}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:720px){.tiles{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(2,1fr)}.brand h1{font-size:22px}}
 @media(min-width:1000px){.tiles{grid-template-columns:repeat(5,1fr)}}
+.il{width:100%;max-width:340px;display:block;margin:10px auto 2px;color:var(--ac)}
+.ilbg{fill:#10202e;stroke:var(--bd);stroke-width:1.2}
+[data-theme=light] .ilbg{fill:#dfe7f0}
+.illab{font:700 10.5px "Segoe UI",Tahoma,sans-serif;fill:var(--mut)}
+.plain{margin:6px 0 2px;font-size:16.5px;font-weight:700;line-height:1.6;color:var(--tx)}
+.card .desc{font-size:13.5px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -524,6 +530,378 @@ const EXTRA = {
 };
 RAW.forEach(e=>{ if(EXTRA[e.en]) e.kw=(e.kw?e.kw+",":"")+EXTRA[e.en]; });
 
+const {illus,PL,IL_DEFS,IL_MAP}=(()=>{const IL_MAP={};
+// Before -> After mini illustrations, drawn in code (no external images).
+const IL_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+ '<linearGradient id="gSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient>' +
+ '<linearGradient id="gMask" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>' +
+ '<linearGradient id="gGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f5b94a"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>' +
+ '<clipPath id="cp"><rect width="96" height="72" rx="9"/></clipPath>' +
+ '<pattern id="chk" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#cfd8e3"/><rect width="4" height="4" fill="#fff"/><rect x="4" y="4" width="4" height="4" fill="#fff"/></pattern>' +
+ '<filter id="fGray"><feColorMatrix type="saturate" values="0"/></filter>' +
+ '<filter id="fInv"><feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0"/></filter>' +
+ '<filter id="fDark"><feColorMatrix type="matrix" values=".45 0 0 0 0  0 .45 0 0 0  0 0 .45 0 0  0 0 0 1 0"/></filter>' +
+ '<filter id="fBright"><feComponentTransfer><feFuncR type="linear" slope="1.35" intercept=".08"/><feFuncG type="linear" slope="1.35" intercept=".08"/><feFuncB type="linear" slope="1.35" intercept=".08"/></feComponentTransfer></filter>' +
+ '<filter id="fBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
+ '<filter id="fSh" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="3" dy="4" stdDeviation="2.5" flood-color="#000" flood-opacity=".55"/></filter>' +
+ '<filter id="fR"><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>' +
+ '<marker id="mh" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 8 4 0 8z" fill="currentColor"/></marker>' +
+ '</defs></svg>';
+
+const C = { t: "#2dd4bf", b: "#60a5fa", a: "#f5b94a", r: "#f0646a", p: "#8b7cff", d: "#1e3a52", g: "#8fa4b8", w: "#fff" };
+const R = (x, y, w, h, f, o) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + ((o && o.rx) || 5) + '" fill="' + f + '"' + ((o && o.x) || "") + "/>";
+const O = (x, y, r, f, ex) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"' + (ex || "") + "/>";
+const P = (d, f, ex) => '<path d="' + d + '" fill="' + (f || "none") + '"' + (ex || "") + "/>";
+const ST = (c, w, ex) => ' stroke="' + c + '" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round"' + (ex || "");
+const T = (x, y, s, sz, f, ex) => '<text x="' + x + '" y="' + y + '" font-size="' + (sz || 13) + '" fill="' + (f || "currentColor") + '" text-anchor="middle" font-family="Segoe UI,Tahoma,sans-serif" font-weight="700"' + (ex || "") + ">" + s + "</text>";
+const G = (c, tr, f) => "<g" + (tr ? ' transform="' + tr + '"' : "") + (f ? ' filter="url(#' + f + ')"' : "") + ">" + c + "</g>";
+// photo 96x72 (sky, sun, mountain), optional filter / transform
+const photo = (tr, f, op) => G('<g clip-path="url(#cp)"><rect width="96" height="72" fill="url(#gSky)"/>' + O(72, 20, 8, C.a) + P("M0 72 28 32 48 52 64 36 96 72Z", C.d) + "</g>", tr, f).replace("<g", "<g" + (op ? ' opacity="' + op + '"' : ""));
+const ants = s => s.replace("/>", ' fill="none" stroke="#fff" stroke-width="2.4"/>') + s.replace("/>", ' fill="none" stroke="#10202e" stroke-width="2.4" stroke-dasharray="4 4"/>');
+const antsF = (s, fill) => s.replace("/>", ' fill="' + fill + '" stroke="#fff" stroke-width="2.4"/>') + s.replace("/>", ' fill="none" stroke="#10202e" stroke-width="2.4" stroke-dasharray="4 4"/>');
+const person = (tr, f) => G(O(48, 24, 11, "#ffd7b5") + P("M22 72C22 50 34 42 48 42S74 50 74 72Z", "#7c5cff"), tr, f);
+const lay = (x, y, w, h, c, o) => R(x, y, w, h, c, { rx: 6, x: ' stroke="#ffffff55" stroke-width="1.2"' + (o ? ' opacity="' + o + '"' : "") });
+const arrow = (x1, y1, x2, y2, c) => '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '"' + ST(c || C.a, 2.6) + ' marker-end="url(#mh)" style="color:' + (c || C.a) + '"/>';
+const lock = (x, y) => R(x, y + 7, 16, 12, C.a, { rx: 3 }) + P("M" + (x + 3.5) + " " + (y + 7) + "v-3a4.5 4.5 0 0 1 9 0v3", "none", ST(C.a, 2.4));
+const key = (x, y, s) => R(x, y, 26, 22, "#26384b", { rx: 6, x: ' stroke="#8fb4d8" stroke-width="1.4"' }) + T(x + 13, y + 15.5, s, 12, "#fff");
+const tp = f => G(f, "", "");
+const stack = (cols, x, y, w, h, gap, hi) => cols.map((c, i) => lay(x, y + i * gap, w, h, c, hi != null && hi !== i ? ".55" : "")).join("");
+const sq = (c, x, y, w) => R(x, y, w, w, c, { rx: 6 });
+const frame = s => s; // placeholder
+
+// scene = [before, after, captionB, captionA]
+const SC = {
+ clip: () => [G(photo("scale(.6)").replace("<g", "<g"), "translate(8 6)") + O(66, 40, 18, C.a, ' opacity=".9"'), '<defs><clipPath id="cc"><circle cx="48" cy="36" r="26"/></clipPath></defs><g clip-path="url(#cc)">' + photo("translate(0 0)") + "</g>" + '<circle cx="48" cy="36" r="26" fill="none"' + ST("#fff", 1.5, ' stroke-dasharray="3 3"') + "/>"],
+ dup: () => [lay(22, 12, 52, 44, C.b), lay(22, 12, 52, 44, C.b) + lay(36, 22, 52, 44, C.t) .replace(/<\/rect>/, "")].slice(0, 1).concat([lay(14, 8, 52, 44, C.b) + lay(32, 22, 52, 44, C.b, "")]),
+ cutlayer: () => [photo() + antsF('<circle cx="48" cy="38" r="17"/>', "none"), R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + '<g clip-path="url(#cp)"><g transform="translate(0 0)">' + G('<defs><clipPath id="c2"><circle cx="48" cy="38" r="17"/></clipPath></defs><g clip-path="url(#c2)">' + photo() + "</g>") + "</g></g>"],
+ newlayer: () => [stack([C.b], 20, 24, 56, 34, 0), stack([C.b], 20, 36, 56, 34, 0) + R(12, 10, 56, 34, "#ffffff11", { rx: 6, x: ' stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"' }) + T(40, 32, "+", 18)],
+ group: () => [stack([C.b, C.t, C.a], 18, 6, 60, 18, 22), R(8, 6, 80, 62, "#ffffff10", { rx: 8, x: ' stroke="#8fa4b8" stroke-width="1.6" stroke-dasharray="5 3"' }) + stack([C.b, C.t, C.a], 22, 12, 52, 14, 18)],
+ ungroup: () => [R(8, 6, 80, 62, "#ffffff10", { rx: 8, x: ' stroke="#8fa4b8" stroke-width="1.6" stroke-dasharray="5 3"' }) + stack([C.b, C.t, C.a], 22, 12, 52, 14, 18), stack([C.b, C.t, C.a], 18, 6, 60, 18, 22)],
+ merge: () => [stack([C.t, C.b], 18, 8, 60, 26, 28), lay(18, 14, 60, 44, "url(#gSky)")],
+ mergeall: () => [stack([C.a, C.t, C.b], 18, 4, 60, 16, 22), lay(18, 12, 60, 48, "url(#gSky)")],
+ stamp: () => [stack([C.a, C.t, C.b], 18, 8, 60, 16, 21), lay(18, 4, 60, 12, "url(#gSky)", "") + stack([C.a, C.t, C.b], 18, 20, 60, 14, 17)],
+ selall: () => [stack([C.a, C.t, C.b], 18, 6, 60, 16, 21, 9), stack([C.a, C.t, C.b], 18, 6, 60, 16, 21) + P("M14 4h68v66H14z", "none", ST("#fff", 1.6, ' stroke-dasharray="4 3"'))],
+ order: () => [stack([C.a, C.t, C.b], 18, 8, 60, 16, 21), stack([C.t, C.a, C.b], 18, 8, 60, 16, 21) + arrow(86, 38, 86, 22, "#fff")],
+ totop: () => [stack([C.a, C.t, C.b], 18, 8, 60, 16, 21), stack([C.b, C.a, C.t], 18, 8, 60, 16, 21) + arrow(86, 54, 86, 14, "#fff")],
+ sel1: () => [stack([C.a, C.t, C.b], 18, 8, 60, 16, 21, 1).replace(/opacity="\.55"/g, 'opacity=".55"'), stack([C.a, C.t, C.b], 18, 8, 60, 16, 21, 2) + arrow(86, 22, 86, 44, "#fff")],
+ eyeSolo: () => [stack([C.a, C.t, C.b], 18, 8, 60, 16, 21) + [0, 1, 2].map(i => O(12, 16 + i * 21, 4, "#fff")).join(""), stack([C.a, C.t, C.b], 18, 8, 60, 16, 21, 1) + O(12, 37, 4, "#fff") + [0, 2].map(i => P("M8 " + (16 + i * 21) + "h8", "none", ST(C.g, 1.6))).join("")],
+ maskHide: () => [photo(), R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + R(60, 6, 30, 22, "#000", { rx: 4, x: ' stroke="#fff" stroke-width="1.5"' }) + T(75, 21, "ماسك", 8, "#fff")],
+ maskShow: () => [R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + R(60, 6, 30, 22, "#000", { rx: 4, x: ' stroke="#fff" stroke-width="1.5"' }), photo() + R(60, 6, 30, 22, "#fff", { rx: 4 })],
+ maskInv: () => [G('<g clip-path="url(#cp)"><rect width="96" height="72" fill="url(#gSky)"/></g>', "", "") .replace("<g", '<g opacity=".95"') + R(0, 0, 96, 72, "url(#gMask)", { rx: 9, x: ' opacity=".55"' }), R(0, 0, 96, 72, "url(#gMask)", { rx: 9, x: ' transform="translate(96 0) scale(-1 1)" opacity=".55"' }) + G('<g clip-path="url(#cp)"><rect width="96" height="72" fill="url(#gSky)" opacity=".5"/></g>')],
+ maskOff: () => [photo() + R(0, 0, 48, 72, "#000", { rx: 9, x: ' opacity=".6"' }), photo() + P("M70 8 88 26M88 8 70 26", "none", ST(C.r, 3))],
+ ruby: () => [photo(), photo() + R(0, 0, 96, 72, "#f0646a", { rx: 9, x: ' opacity=".5"' })],
+ maskTarget: () => [R(8, 18, 36, 36, "url(#gSky)", { rx: 6, x: ' stroke="#fff" stroke-width="3"' }) + R(52, 18, 36, 36, "url(#gMask)", { rx: 6 }), R(8, 18, 36, 36, "url(#gSky)", { rx: 6 }) + R(52, 18, 36, 36, "url(#gMask)", { rx: 6, x: ' stroke="#fff" stroke-width="3"' })],
+ lockT: () => [P("M20 48Q48 8 76 48Z", C.b) + P("M8 30 88 60", "none", ST(C.a, 8)), P("M20 48Q48 8 76 48Z", C.b) + P("M8 30 88 60", "none", ST(C.a, 8, ' clip-path="url(#cl)"')) + '<defs><clipPath id="cl"><path d="M20 48Q48 8 76 48Z"/></clipPath></defs>'],
+ loadSel: () => [P("M20 52Q48 4 76 52Z", C.p), P("M20 52Q48 4 76 52Z", C.p) .replace("/>", "/>") + ants('<path d="M16 55Q48 -2 80 55Z"/>')],
+ fitLayer: () => [R(6, 6, 84, 60, "#ffffff0d", { rx: 6, x: ' stroke="#8fa4b8" stroke-width="1.4"' }) + R(30, 22, 30, 24, "url(#gSky)", { rx: 4 }), R(6, 6, 84, 60, "url(#gSky)", { rx: 6 })],
+ lockLayer: () => [lay(16, 20, 64, 30, C.b), lay(16, 20, 64, 30, C.b) + lock(40, 14)],
+ style: () => [O(48, 36, 18, C.a), G(O(48, 36, 18, C.a, ' stroke="#fff" stroke-width="3"'), "", "fSh")],
+ smart: () => [photo("scale(.8) translate(10 8)"), photo("scale(.8) translate(10 8)") + R(62, 6, 28, 20, "#26384b", { rx: 5, x: ' stroke="#8fb4d8" stroke-width="1.4"' }) + P("M68 20l4-8 4 8M70 17h4", "none", ST("#fff", 1.5))],
+ selAll: () => [photo(), photo() + ants('<rect x="3" y="3" width="90" height="66"/>')],
+ deselect: () => [photo() + ants('<circle cx="48" cy="38" r="22"/>'), photo()],
+ reselect: () => [photo(), photo() + ants('<circle cx="48" cy="38" r="22"/>')],
+ invSel: () => [photo() + ants('<circle cx="48" cy="38" r="20"/>'), photo() + R(0, 0, 96, 72, "#fff", { rx: 9, x: ' opacity=".35"' }) + ants('<rect x="3" y="3" width="90" height="66"/>') + O(48, 38, 20, "#2dd4bf", ' opacity="0"') + ants('<circle cx="48" cy="38" r="20"/>')],
+ feather: () => [photo() + ants('<rect x="22" y="16" width="52" height="40"/>'), photo() + '<rect x="22" y="16" width="52" height="40" rx="8" fill="#fff" filter="url(#fBlur)" opacity=".85"/>'],
+ refine: () => [photo() + person("translate(0 0)"), R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + person("translate(0 0)") + ants('<circle cx="48" cy="30" r="0"/>')],
+ qmask: () => [photo() + ants('<circle cx="48" cy="38" r="20"/>'), photo() + R(0, 0, 96, 72, "#f0646a", { rx: 9, x: ' opacity=".5"' }) + O(48, 38, 20, "#fff", ' opacity=".01"') + '<circle cx="48" cy="38" r="20" fill="none" stroke="#fff" stroke-width="2"/>'],
+ selAdd: () => [photo() + ants('<circle cx="34" cy="36" r="16"/>') , photo() + ants('<path d="M34 20a16 16 0 1 0 0 32 16 16 0 0 0 11 -4 16 16 0 1 0 0 -24 16 16 0 0 0 -11 -4z"/>')],
+ selSub: () => [photo() + ants('<circle cx="42" cy="36" r="20"/>') + '<circle cx="62" cy="36" r="12" fill="none" stroke="' + C.r + '" stroke-width="2"/>', photo() + ants('<path d="M60 18.500A20 20 0 1 0 60 53.500 12 12 0 0 1 60 18.500z"/>')],
+ selInt: () => [photo() + ants('<circle cx="38" cy="36" r="18"/>') + ants('<circle cx="58" cy="36" r="18"/>'), photo() + ants('<path d="M48 21.300A18 18 0 0 1 48 50.700 18 18 0 0 1 48 21.300z"/>')],
+ selSq: () => [photo() + ants('<rect x="16" y="22" width="64" height="30"/>'), photo() + ants('<rect x="24" y="12" width="48" height="48"/>')],
+ selCenter: () => [photo() + '<circle cx="48" cy="36" r="3" fill="#fff"/>' + arrow(48, 36, 70, 36, "#fff"), photo() + ants('<ellipse cx="48" cy="36" rx="26" ry="20"/>')],
+ selMove: () => [photo() + ants('<rect x="12" y="14" width="34" height="28"/>'), photo() + ants('<rect x="42" y="26" width="34" height="28"/>') + arrow(30, 28, 44, 38, "#fff")],
+ hideExt: () => [photo() + ants('<circle cx="48" cy="38" r="20"/>') + P("M0 20H96M30 0V72", "none", ST("#00e5ff", 1)), photo()],
+ wand: () => [photo() + O(30, 30, 3, "#fff") + P("M30 30l10 12", "none", ST("#fff", 2)), photo() + ants('<path d="M0 0H96V72H0z"/>').replace(/<path[^>]*stroke="#10202e"[^>]*\/>/, "")],
+ lasso: () => [photo(), photo() + '<path d="M24 46C18 26 40 12 56 18S78 40 62 54 30 58 24 46Z" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M24 46C18 26 40 12 56 18S78 40 62 54 30 58 24 46Z" fill="none" stroke="#10202e" stroke-width="2.4" stroke-dasharray="4 4"/>'],
+ marquee: () => [photo(), photo() + ants('<rect x="20" y="14" width="56" height="42"/>')],
+ transform: () => [sq(C.t, 28, 20, 36), G(sq(C.t, 20, 12, 56), "translate(10 4) rotate(12 48 36)") + P("M14 10h4M70 10h4M14 66h4M70 66h4", "none", ST("#fff", 3))],
+ transCopy: () => [sq(C.t, 14, 22, 32), sq(C.t, 14, 22, 32) + G(sq(C.a, 14, 14, 40), "translate(36 6) rotate(14 34 34)")],
+ skew: () => [sq(C.t, 24, 16, 48), P("M34 14H62L78 60H18Z", C.t)],
+ undo: () => [photo() + P("M14 50C30 30 60 30 82 46", "none", ST(C.a, 7)), photo()],
+ redo: () => [photo(), photo() + P("M14 50C30 30 60 30 82 46", "none", ST(C.a, 7))],
+ copy: () => [photo() , photo("translate(0 0)", "", ".3") + '<g transform="translate(34 4) scale(.5)">' + R(0, 0, 70, 50, "#26384b", { rx: 10, x: ' stroke="#8fb4d8" stroke-width="2"' }) + "</g>" + P("M54 20h14v12H54z", C.a)],
+ paste: () => [R(26, 12, 44, 48, "#26384b", { rx: 8, x: ' stroke="#8fb4d8" stroke-width="1.4"' }) + R(34, 4, 28, 10, "#8fb4d8", { rx: 4 }) + R(34, 24, 28, 20, C.a, { rx: 4 }), R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + R(30, 20, 40, 32, C.a, { rx: 6 }) + arrow(48, 8, 48, 20, "#fff")],
+ pasteInto: () => [photo("scale(.7)") + R(56, 18, 32, 32, "#ffffff22", { rx: 6, x: ' stroke="#fff" stroke-width="1.6" stroke-dasharray="3 3"' }), R(0, 0, 96, 72, "#ffffff08", { rx: 9 }) + '<defs><clipPath id="pi"><rect x="22" y="14" width="52" height="44" rx="8"/></clipPath></defs><g clip-path="url(#pi)">' + photo() + "</g>"],
+ fill: () => [photo() + ants('<circle cx="48" cy="38" r="20"/>'), photo() + O(48, 38, 20, C.a) + ants('<circle cx="48" cy="38" r="20"/>')],
+ revert: () => [photo("", "fInv"), photo()],
+ move: () => [photo() + O(28, 36, 12, C.a), photo() + O(66, 36, 12, C.a) + arrow(40, 36, 52, 36, "#fff")],
+ nudge: () => [photo() + O(44, 36, 12, C.a), photo() + O(52, 36, 12, C.a) + P("M44 36 ", "none")],
+ dflt: () => [R(8, 10, 40, 40, C.a, { rx: 6 }) + R(40, 26, 40, 40, C.p, { rx: 6 }), R(8, 10, 40, 40, "#000", { rx: 6, x: ' stroke="#fff" stroke-width="1.5"' }) + R(40, 26, 40, 40, "#fff", { rx: 6 })],
+ swap: () => [R(8, 10, 40, 40, "#000", { rx: 6, x: ' stroke="#fff" stroke-width="1.5"' }) + R(40, 26, 40, 40, "#fff", { rx: 6 }), R(8, 10, 40, 40, "#fff", { rx: 6 }) + R(40, 26, 40, 40, "#000", { rx: 6, x: ' stroke="#fff" stroke-width="1.5"' })],
+ bucketF: () => [ants('<circle cx="48" cy="36" r="22"/>') + R(60, 52, 28, 14, C.a, { rx: 4 }), O(48, 36, 22, C.a) + ants('<circle cx="48" cy="36" r="22"/>') + R(60, 52, 28, 14, C.a, { rx: 4 })],
+ bucketB: () => [ants('<circle cx="48" cy="36" r="22"/>') + R(8, 52, 28, 14, C.b, { rx: 4 }), O(48, 36, 22, C.b) + ants('<circle cx="48" cy="36" r="22"/>') + R(8, 52, 28, 14, C.b, { rx: 4 })],
+ histFill: () => [photo("", "fInv") + ants('<circle cx="48" cy="38" r="20"/>'), photo("", "fInv") + '<defs><clipPath id="hf"><circle cx="48" cy="38" r="20"/></clipPath></defs><g clip-path="url(#hf)">' + photo() + "</g>" + ants('<circle cx="48" cy="38" r="20"/>')],
+ eyedrop: () => [photo() + O(72, 20, 3, "#fff") + P("M72 20l-10 16", "none", ST("#fff", 2.4)), R(8, 14, 40, 40, C.a, { rx: 6 }) + T(28, 66, "اللون", 9, C.g) + R(56, 14, 32, 40, "#ffffff0d", { rx: 6 }) ] .map((x, i) => i ? x : x),
+ curves: () => [photo("", "fDark"), photo("", "fBright")],
+ invert: () => [photo(), photo("", "fInv")],
+ bw: () => [photo(), photo("", "fGray")],
+ cycleBlend: () => [R(12, 14, 40, 40, C.b, { rx: 6 }) + R(30, 26, 40, 40, C.a, { rx: 6, x: ' style="mix-blend-mode:multiply"' }), R(12, 14, 40, 40, C.b, { rx: 6 }) + R(30, 26, 40, 40, C.a, { rx: 6, x: ' style="mix-blend-mode:screen"' })],
+ opacity: () => [photo() + O(48, 36, 18, C.a), photo() + O(48, 36, 18, C.a, ' opacity=".4"')],
+ channel: () => [photo(), photo("", "fR")],
+ brush: () => [R(0, 0, 96, 72, "#ffffff10", { rx: 9 }), R(0, 0, 96, 72, "#ffffff10", { rx: 9 }) + P("M14 50C30 18 52 62 82 22", "none", ST(C.a, 8))],
+ brushSize: () => [P("M10 36H86", "none", ST(C.a, 5)), P("M10 36H86", "none", ST(C.a, 15))],
+ hardness: () => [O(48, 36, 20, C.a), '<circle cx="48" cy="36" r="20" fill="' + C.a + '" filter="url(#fBlur)"/>'],
+ eraser: () => [photo() + P("M10 54 86 20", "none", ST(C.a, 10)), photo() + P("M10 54 86 20", "none", ST("#cfd8e3", 10)) .replace("#cfd8e3", "#ffffff88")],
+ clone: () => [photo() + O(30, 36, 8, "#fff", ' opacity=".5"'), photo() + O(30, 36, 8, "#fff", ' opacity=".5"') + O(66, 30, 8, "#fff", ' opacity=".5"') + arrow(40, 36, 56, 31, "#fff")],
+ heal: () => [photo() + O(60, 44, 5, "#7a3b3b"), photo()],
+ straight: () => [O(14, 52, 4, C.a) + O(82, 20, 4, C.a), O(14, 52, 4, C.a) + O(82, 20, 4, C.a) + P("M14 52 82 20", "none", ST(C.a, 5))],
+ panel: () => [R(8, 10, 80, 52, "#ffffff0d", { rx: 6 }), R(8, 10, 80, 52, "#ffffff0d", { rx: 6 }) + R(52, 10, 36, 52, "#26384b", { rx: 6, x: ' stroke="#8fb4d8"' }) + O(70, 26, 6, C.a) + O(70, 44, 3, C.a)],
+ gradient: () => [photo(), R(0, 0, 96, 72, "url(#gGrad)", { rx: 9 })],
+ hand: () => [photo("scale(1.6) translate(-20 -14)") , photo("scale(1.6) translate(-40 -18)") + arrow(70, 50, 38, 36, "#fff")],
+ text: () => [R(0, 0, 96, 72, "#ffffff10", { rx: 9 }), R(0, 0, 96, 72, "#ffffff10", { rx: 9 }) + T(48, 48, "Aa", 34, "#fff")],
+ textSize: () => [T(48, 48, "Aa", 22, "#fff"), T(48, 52, "Aa", 38, "#fff")],
+ textAlign: () => [P("M16 20H64M16 36H80M16 52H52", "none", ST("#fff", 4)), P("M16 20H64M16 36H80M16 52H52", "none", ST("#fff", 4, ' transform="translate(16 0)"'))],
+ justify: () => [P("M12 20H70M12 36H84M12 52H46", "none", ST("#fff", 4)), P("M12 20H84M12 36H84M12 52H84", "none", ST("#fff", 4))],
+ leading: () => [P("M16 22H80M16 34H80M16 46H80", "none", ST("#fff", 4)), P("M16 14H80M16 36H80M16 58H80", "none", ST("#fff", 4))],
+ tracking: () => [T(48, 44, "ABC", 24, "#fff"), T(48, 44, "A B C", 24, "#fff", ' letter-spacing="4"')],
+ baseline: () => [T(48, 46, "ab", 26, "#fff"), T(48, 46, "a", 26, "#fff", ' dx="-8"') + T(54, 34, "b", 26, "#fff")],
+ hscale: () => [T(48, 46, "ABC", 24, "#fff", ' transform="translate(0 0)" textLength="70"'), T(48, 46, "ABC", 24, "#fff")],
+ textSel: () => [T(48, 44, "Photo Momo", 17, "#fff"), R(14, 28, 68, 22, "#2dd4bf55", { rx: 3 }) + T(48, 44, "Photo Momo", 17, "#fff")],
+ charSel: () => [T(48, 44, "Photo", 22, "#fff"), R(30, 26, 32, 26, "#2dd4bf55", { rx: 3 }) + T(48, 44, "Photo", 22, "#fff")],
+ textMove: () => [T(30, 36, "Photo", 18, "#fff"), T(62, 52, "Photo", 18, "#fff") + arrow(40, 40, 52, 48, C.a)],
+ textScale: () => [R(22, 22, 52, 28, "none", { x: ' stroke="#fff" stroke-width="1.4" stroke-dasharray="3 3"' }) + T(48, 42, "Aa", 18, "#fff"), R(10, 10, 76, 52, "none", { x: ' stroke="#fff" stroke-width="1.4" stroke-dasharray="3 3"' }) + T(48, 46, "Aa", 34, "#fff")],
+ hidetxt: () => [R(14, 28, 68, 22, "#2dd4bf55", { rx: 3 }) + T(48, 44, "Photo Momo", 17, "#fff"), T(48, 44, "Photo Momo", 17, "#fff")],
+ newtext: () => [T(30, 30, "Aa", 18, "#fff") + O(30, 30, 0, "#fff"), T(30, 30, "Aa", 18, "#fff") + T(62, 54, "Bb", 18, C.a)],
+ liquify: () => [person("") , person("", "") .replace("<g", '<g transform="translate(0 0) skewX(-8)"')],
+ liqTool: () => [person("") + arrow(30, 50, 44, 50, "#fff"), person("") .replace("<g", '<g transform="skewX(-10) translate(4 0)"')],
+ face: () => [person(""), person("", "").replace("<g", '<g transform="translate(-4 0) scale(1.08 1)"')],
+ freeze: () => [person("") + R(14, 18, 20, 40, "#f0646a66", { rx: 4 }), person("") + R(14, 18, 20, 40, "#f0646a66", { rx: 4 }) + O(62, 24, 3, "#fff")],
+ recon: () => [person("").replace("<g", '<g transform="skewX(-10) translate(4 0)"'), person("")],
+ galStep: () => [photo("", "fGray"), photo()],
+ galNew: () => [photo(), photo("", "fBlur")],
+ gallery: () => [photo(), photo("", "fBlur") + P("M6 6h20v14H6z", "none", ST("#fff", 1.4))],
+ repeatF: () => [photo(), photo("", "fBlur") + T(48, 40, "Ctrl+F", 14, "#fff")],
+ puppet: () => [person("") + O(48, 38, 3, C.r) + O(40, 58, 3, C.r), person("") .replace("<g", '<g transform="rotate(8 48 60)"') + O(48, 38, 3, C.r) + O(40, 58, 3, C.r)],
+ fit: () => [R(30, 22, 36, 28, "url(#gSky)", { rx: 4 }), R(4, 4, 88, 64, "url(#gSky)", { rx: 6 })],
+ z100: () => [R(30, 22, 36, 28, "url(#gSky)", { rx: 4 }) + T(48, 66, "?%", 9, C.g), R(8, 6, 80, 60, "url(#gSky)", { rx: 6 }) + T(48, 42, "100%", 15, "#fff")],
+ zin: () => [R(28, 20, 40, 32, "url(#gSky)", { rx: 4 }), R(8, 6, 80, 60, "url(#gSky)", { rx: 6 }) + P("M64 10v10M59 15h10", "none", ST("#fff", 2.4))],
+ zout: () => [R(8, 6, 80, 60, "url(#gSky)", { rx: 6 }), R(30, 22, 36, 28, "url(#gSky)", { rx: 4 }) + P("M72 14h10", "none", ST("#fff", 2.4))],
+ docs: () => [R(8, 12, 58, 44, "url(#gSky)", { rx: 6 }) + R(30, 22, 58, 44, "#26384b", { rx: 6 }), R(30, 22, 58, 44, "url(#gSky)", { rx: 6 }) + R(8, 12, 58, 44, "#26384b", { rx: 6, x: ' opacity=".7"' })],
+ screen: () => [R(6, 6, 84, 60, "#26384b", { rx: 6 }) + R(6, 6, 84, 10, "#3d5b78", { rx: 4 }) + R(6, 16, 14, 50, "#3d5b78", { rx: 2 }) + R(24, 22, 62, 38, "url(#gSky)", { rx: 4 }), R(0, 0, 96, 72, "url(#gSky)", { rx: 9 })],
+ canvasColor: () => [R(0, 0, 96, 72, "#26384b", { rx: 9 }) + R(24, 16, 48, 40, "#fff", { rx: 3 }), R(0, 0, 96, 72, "#8a8f98", { rx: 9 }) + R(24, 16, 48, 40, "#fff", { rx: 3 })],
+ rulers: () => [photo(), photo() + R(0, 0, 96, 8, "#cfd8e3", { rx: 0 }) + R(0, 0, 8, 72, "#cfd8e3", { rx: 0 }) + P("M12 0v8M24 0v8M36 0v8M48 0v8M0 12h8M0 24h8M0 36h8M0 48h8", "none", ST("#10202e", 1))],
+ guides: () => [photo(), photo() + P("M32 0V72M0 24H96", "none", ST("#00e5ff", 1.4))],
+ grid: () => [photo(), photo() + P("M24 0V72M48 0V72M72 0V72M0 18H96M0 36H96M0 54H96", "none", ST("#ffffffaa", 1))],
+ sguides: () => [R(10, 14, 30, 30, C.a, { rx: 4 }) + R(54, 30, 30, 30, C.t, { rx: 4 }), R(10, 14, 30, 30, C.a, { rx: 4 }) + R(54, 14, 30, 30, C.t, { rx: 4 }) + P("M10 14H84", "none", ST("#f0646a", 1.6, ' stroke-dasharray="3 3"'))],
+ snapOff: () => [R(14, 28, 26, 26, C.a, { rx: 4 }) + P("M60 0V72", "none", ST("#00e5ff", 1.4)), R(14, 28, 26, 26, C.a, { rx: 4 }) + P("M60 0V72", "none", ST("#00e5ff", 1.4)) .replace("", "") + R(55, 28, 26, 26, C.a, { rx: 4, x: ' opacity=".9"' })],
+ panels: () => [R(4, 6, 88, 58, "#26384b", { rx: 6 }) + R(66, 10, 22, 50, "#3d5b78", { rx: 4 }), R(4, 6, 88, 58, "#26384b", { rx: 6 }) + R(8, 12, 80, 46, "url(#gSky)", { rx: 4 })],
+ rotateView: () => [photo("scale(.9) translate(5 4)"), photo("scale(.8) translate(10 8) rotate(-20 48 36)")],
+ newDoc: () => [R(0, 0, 96, 72, "#ffffff08", { rx: 9 }), R(0, 0, 96, 72, "#ffffff08", { rx: 9 }) + R(24, 10, 48, 52, "#fff", { rx: 3 }) + P("M62 10v10h10", "#cfd8e3")],
+ open: () => [P("M10 24h26l6 8h44v32H10z", C.a), P("M10 24h26l6 8h44v32H10z", C.a) + photo("translate(26 14) scale(.5)")],
+ save: () => [photo("") + R(0, 0, 96, 72, "#000", { rx: 9, x: ' opacity="0"' }) + P("M8 12 20 12", "none"), photo("") + R(58, 4, 34, 28, "#26384b", { rx: 6, x: ' stroke="#8fb4d8"' }) + P("M68 20 73 25 84 12", "none", ST(C.t, 3))],
+ saveAs: () => [photo(), photo() + R(56, 4, 36, 22, C.a, { rx: 5 }) + T(74, 19, "JPG", 11, "#10202e")],
+ exportAs: () => [photo(), photo("translate(0 0) scale(.7)") + arrow(70, 36, 88, 36, C.a)],
+ isize: () => [sq(C.t, 28, 18, 32), sq(C.t, 14, 8, 56)],
+ csize: () => [R(4, 4, 88, 64, "#ffffff10", { rx: 5 }) + sq(C.t, 28, 20, 40), R(4, 4, 88, 64, "#ffffff10", { rx: 5 }) + R(14, 14, 68, 44, "none", { x: ' stroke="#8fa4b8" stroke-dasharray="3 3"' }) + sq(C.t, 28, 20, 40)],
+ closeAll: () => [R(8, 12, 50, 40, C.b, { rx: 5 }) + R(24, 22, 50, 40, C.t, { rx: 5 }) + R(40, 28, 46, 38, C.a, { rx: 5 }), R(40, 28, 46, 38, C.a, { rx: 5 })],
+ closeBridge: () => [R(10, 14, 76, 44, "url(#gSky)", { rx: 6 }), R(10, 14, 76, 44, "#26384b", { rx: 6 }) + R(16, 20, 18, 14, C.a, { rx: 3 }) + R(38, 20, 18, 14, C.t, { rx: 3 }) + R(60, 20, 18, 14, C.b, { rx: 3 })],
+ help: () => [R(0, 0, 96, 72, "#ffffff08", { rx: 9 }), R(8, 8, 80, 56, "#26384b", { rx: 8 }) + T(48, 46, "?", 36, C.a)],
+ kbdDlg: () => [R(0, 0, 96, 72, "#ffffff08", { rx: 9 }), R(8, 8, 80, 56, "#26384b", { rx: 8 }) + R(16, 18, 20, 16, "#3d5b78", { rx: 4 }) + R(40, 18, 20, 16, "#3d5b78", { rx: 4 }) + R(64, 18, 16, 16, "#3d5b78", { rx: 4 }) + R(16, 40, 64, 14, "#3d5b78", { rx: 4 })],
+ crop: () => [photo(), R(0, 0, 96, 72, "#000", { rx: 9, x: ' opacity=".55"' }) + '<g><rect x="18" y="12" width="60" height="48" fill="none" stroke="#fff" stroke-width="2"/></g>'].map((v, i) => i ? '<g clip-path="url(#cp)">' + photo() + P("M0 0H96V72H0Z M18 12V60H78V12Z", "#000", ' fill-rule="evenodd" opacity=".6"') + '<rect x="18" y="12" width="60" height="48" fill="none" stroke="#fff" stroke-width="2"/></g>' : v),
+ frameTool: () => [R(10, 14, 76, 46, "#ffffff10", { rx: 4, x: ' stroke="#fff" stroke-dasharray="4 3"' }) + P("M10 14 86 60M86 14 10 60", "none", ST("#8fa4b8", 1)), R(10, 14, 76, 46, "url(#gSky)", { rx: 4 })],
+ histBrush: () => [photo("", "fGray"), photo("", "fGray") + P("M14 50C30 18 52 62 82 22", "none", ST("#fff", 1)) .replace("#fff", "none") + '<g clip-path="url(#cp)"><path d="M14 50C30 18 52 62 82 22" fill="none" stroke="url(#gSky)" stroke-width="12"/></g>'],
+ dodge: () => [R(0, 0, 96, 72, "#7d8da0", { rx: 9 }), R(0, 0, 96, 72, "#7d8da0", { rx: 9 }) + O(30, 36, 16, "#d8e2ee") + O(68, 36, 16, "#3a4654")],
+ pen: () => [O(14, 52, 4, "#fff") + O(82, 20, 4, "#fff"), O(14, 52, 4, "#fff") + O(82, 20, 4, "#fff") + P("M14 52C34 10 56 70 82 20", "none", ST(C.a, 3))],
+ pathsel: () => [P("M14 52C34 10 56 70 82 20", "none", ST(C.a, 3)) + O(14, 52, 4, C.t) + O(82, 20, 4, C.t), P("M14 52C34 10 56 70 82 20", "none", ST(C.a, 3)) + O(14, 52, 4, C.t) + O(82, 20, 4, C.r) + arrow(60, 40, 76, 28, "#fff")],
+ shape: () => [R(0, 0, 96, 72, "#ffffff10", { rx: 9 }), R(0, 0, 96, 72, "#ffffff10", { rx: 9 }) + R(14, 16, 32, 40, C.t, { rx: 6 }) + O(68, 36, 16, C.a)],
+ cycleTools: () => [key(34, 24, "M") + arrow(62, 35, 78, 35, "#fff"), key(8, 24, "M") + R(36, 12, 14, 14, "none", { x: ' stroke="#fff" stroke-width="2" stroke-dasharray="3 2"' }) + O(70, 36, 9, "none", ' stroke="#fff" stroke-width="2" stroke-dasharray="3 2"')],
+ tempTool: () => [R(0, 0, 96, 72, "#ffffff10", { rx: 9 }) + key(34, 24, "حرف"), R(0, 0, 96, 72, "#ffffff10", { rx: 9 }) + key(34, 6, "حرف") + T(48, 56, "اتحول مؤقت", 11, C.a)],
+ tone: k => () => { const lab = {dark:"أغمق",light:"أفتح",contrast:"تباين أقوى",scatter:"منقّط"}[k]; const base = R(10, 8, 44, 44, C.b, {rx:6}) + R(32, 20, 44, 44, C.a, {rx:6});
+   const dots = [...Array(26)].map((_, i) => O(34 + (i * 37) % 40, 24 + (i * 23) % 36, 2.2, C.b)).join("");
+   return [base, k === "scatter" ? R(10, 8, 44, 44, C.b, {rx:6}) + dots : base + R(0, 54, 96, 18, "#000", {rx:0, x:' opacity=".45"'}) + T(48, 67, lab, 11, "#fff")]; },
+ blend: m => () => [R(10, 12, 44, 44, C.b, { rx: 6 }) + R(34, 24, 44, 44, C.a, { rx: 6 }), R(10, 12, 44, 44, C.b, { rx: 6 }) + R(34, 24, 44, 44, C.a, { rx: 6, x: ' style="mix-blend-mode:' + m + '"' })]
+};
+// Panels with checker/dark bg are drawn on a neutral card; make blend panels isolated.
+function illus(e) {
+  const spec = IL_MAP[e.id]; if (!spec) return "";
+  let fn = SC[spec];
+  if (spec.startsWith("blend:")) fn = SC.blend(spec.slice(6)); else if (spec.startsWith("tone:")) fn = SC.tone(spec.slice(5));
+  if (!fn) return "";
+  const [b, a] = fn();
+  // RTL: "before" on the right, "after" on the left, arrow points left
+  const pane = (x, c, lab) => '<g transform="translate(' + x + ' 2)"><rect width="96" height="72" rx="9" class="ilbg"/><g style="isolation:isolate" clip-path="url(#cp)">' + c + "</g></g>" + '<text x="' + (x + 48) + '" y="88" text-anchor="middle" class="illab">' + lab + "</text>";
+  return '<svg class="il" viewBox="0 0 252 94" role="img" aria-label="قبل وبعد" xmlns="http://www.w3.org/2000/svg">' + pane(154, b, "قبل") + pane(2, a, "بعد") +
+    '<path d="M144 38H108" fill="none" stroke="' + C.a + '" stroke-width="3" stroke-linecap="round" marker-end="url(#mh)" style="color:' + C.a + '"/></svg>';
+}
+
+// index -> [scene, plain Egyptian line]  (index order = data.js order)
+const BL = m => "blend:" + m;
+const PL = [
+/*0*/["clip","بيخلي الصورة تظهر جوه الشكل اللي تحتها بس، وباقي الصورة بيختفي."],
+/*1*/["dup","بيعمل نسخة تانية من الطبقة (أو من الحتة اللي محددها) فوقها على طول."],
+/*2*/["cutlayer","بياخد الحتة المحددة ويحطها لوحدها في طبقة جديدة، ويشيلها من مكانها."],
+/*3*/["newlayer","بيضيف طبقة فاضية جديدة، زي ورقة شفافة فوق الشغل."],
+/*4*/["group","بيلم الطبقات المحددة في فولدر واحد عشان الشغل يبقى مرتب."],
+/*5*/["ungroup","بيفتح الفولدر وبيطلّع الطبقات اللي جواه براه."],
+/*6*/["merge","بيدمج الطبقة اللي واقف عليها مع اللي تحتها وتبقى طبقة واحدة."],
+/*7*/["mergeall","بيجمع كل الطبقات الظاهرة في طبقة واحدة (الطبقات المخفية مبتتدمجش)."],
+/*8*/["stamp","بيعمل طبقة جديدة فيها شكل الشغل كله دلوقتي، من غير ما يدمج أو يبوّظ الطبقات الأصلية."],
+/*9*/["selall","بيحدد كل الطبقات مرة واحدة عشان تحركهم أو تعدل عليهم سوا."],
+/*10*/["order","بيطلّع الطبقة خطوة لفوق أو بينزلها خطوة لتحت."],
+/*11*/["totop","بيرمي الطبقة في أول الطبقات (فوق خالص) أو آخرها (تحت خالص)."],
+/*12*/["sel1","بينقلك من طبقة للي بعدها (تحت أو فوق) من غير ما تدوس بالماوس."],
+/*13*/["sel1","بيوديك على أول طبقة فوق أو آخر طبقة تحت على طول."],
+/*14*/["selall","بيضيف الطبقة اللي جنبك على الطبقات المحددة، عشان تحدد كذا طبقة بالكيبورد."],
+/*15*/["eyeSolo","بيخفي كل الطبقات ويسيب الطبقة دي بس ظاهرة. كرره يرجّع كله."],
+/*16*/["maskHide","بيحط ماسك أسود فيخفي الطبقة بالكامل، وبعدين ترسم بالأبيض الحتة اللي عايز تظهرها."],
+/*17*/["maskInv","بيقلب الماسك: اللي كان ظاهر بيخفي واللي كان مخفي بيظهر."],
+/*18*/["maskOff","بيطفي الماسك مؤقتًا عشان تشوف الصورة من غيره، وبتشغله تاني بنفس الطريقة."],
+/*19*/["ruby","بيظهر الحتة المخفية بالماسك بلون أحمر شفاف عشان تشوفها بوضوح."],
+/*20*/["maskTarget","بيحدد إنت هتشتغل على الماسك ولا على صورة الطبقة نفسها."],
+/*21*/["lockT","بيقفل الأجزاء الشفافة: الرسم بيتلون على الحتة الموجودة بس وميطلعش براها."],
+/*22*/["loadSel","بيعمل تحديد على شكل الطبقة بالظبط، من غير ما ترسمه بإيدك."],
+/*23*/["fitLayer","بيكبّر الشاشة على الطبقة دي عشان تشوفها كلها."],
+/*24*/["lockLayer","بيقفل الطبقة عشان محدش يحركها أو يعدل فيها بالغلط."],
+/*25*/["style","بيفتح إعدادات شكل الطبقة، زي الظل والإطار والتوهج."],
+/*26*/["maskShow","بيحط ماسك على الطبقة: الأبيض يظهر كل حاجة، والأسود يخفي كل حاجة."],
+/*27*/["smart","بيحول الطبقة لنسخة آمنة تقدر تصغّرها وتكبّرها من غير ما الجودة تبوظ."],
+/*28*/["selAll","بيحدد الصورة كلها مرة واحدة."],
+/*29*/["deselect","بيشيل التحديد خالص، وترجع تشتغل على الصورة كلها."],
+/*30*/["reselect","بيرجّع آخر تحديد كنت عامله بعد ما شلته."],
+/*31*/["invSel","بيعكس التحديد: اللي كان محدد يبقى برّه، واللي كان برّه يبقى محدد. مفيد بعد ما تحدد الشخص وعايز الخلفية."],
+/*32*/["feather","بيخلي حواف التحديد ناعمة ومدرّجة بدل ما تبقى حادة."],
+/*33*/["refine","بيفتح شاشة تظبط حواف التحديد (زي الشعر) عشان تفصل الشخص عن الخلفية بنضافة."],
+/*34*/["qmask","بيلوّن الحتة اللي محددها بالأحمر عشان تظبطها بالفرشاة، وبعدين تحوّلها تحديد."],
+/*35*/["selAdd","بيضيف تحديد جديد على التحديد اللي موجود، فيتجمعوا مع بعض."],
+/*36*/["selSub","بيشيل حتة من التحديد اللي موجود."],
+/*37*/["selInt","بيسيب بس الحتة اللي بتتقاطع بين التحديدين."],
+/*38*/["selSq","بيخلي التحديد مربع كامل أو دايرة كاملة بدل مستطيل أو بيضاوي."],
+/*39*/["selCenter","بيعمل التحديد ويكبر من النص لبرّه بدل ما يبدأ من الركن."],
+/*40*/["selMove","وانت بترسم التحديد، بتحركه لمكان تاني قبل ما تسيب الماوس."],
+/*41*/["hideExt","بيخفي خطوط التحديد والمساطر المساعدة من على الشاشة من غير ما يلغيها."],
+/*42*/["wand","أدوات تحدد بالكليك: بتدوس على لون أو شكل فيتحدد على طول."],
+/*43*/["lasso","بترسم حوالين الحتة بإيدك فيتحدد اللي جوه الخط."],
+/*44*/["marquee","بتحدد مربع أو دايرة بالسحب."],
+/*45*/["transform","بتكبّر الطبقة أو تصغّرها أو تلفّها أو تحركها من مقابض حواليها."],
+/*46*/["transCopy","بيعمل نسخة من الطبقة وبيفتح التكبير والتدوير عليها في خطوة واحدة."],
+/*47*/["skew","وانت بتكبّر أو تلف، بتميّل الشكل أو بتشدّ ركن لوحده."],
+/*48*/["undo","بيرجّع آخر حاجة عملتها."],
+/*49*/["redo","بيرجّع الحاجة اللي لغيتها بالغلط."],
+/*50*/["undo","بيرجّع خطوة بعد خطوة لورا، وتقدر تكرره أكتر من مرة."],
+/*51*/["copy","بينسخ اللي محدده عشان تلزقه في أي مكان."],
+/*52*/["paste","بيلزق اللي نسخته في طبقة جديدة."],
+/*53*/["paste","بيلزق اللي نسخته في نفس مكانه بالظبط."],
+/*54*/["pasteInto","بتلزق الصورة جوه التحديد، فتظهر جواه بس. (من القايمة، مفيش اختصار)"],
+/*55*/["fill","بيفتح نافذة تملا بيها التحديد بلون أو شكل."],
+/*56*/["revert","بيرجّع الملف زي آخر مرة حفظته، ويلغي كل التعديلات."],
+/*57*/["move","بتمسك الحاجة وتحركها من مكانها."],
+/*58*/["nudge","بتحرك الطبقة أو التحديد بالأسهم خطوة صغيرة، وبـ Shift خطوة أكبر."],
+/*59*/["dflt","بيرجّع اللونين لأسود وأبيض."],
+/*60*/["swap","بيبدّل بين لون الرسم ولون الخلفية."],
+/*61*/["bucketF","بيملا التحديد أو الطبقة بلون الرسم."],
+/*62*/["bucketB","بيملا التحديد أو الطبقة بلون الخلفية."],
+/*63*/["histFill","بيرجّع الحتة المحددة زي ما كانت قبل التعديل."],
+/*64*/["eyedrop","بتدوس على أي لون في الصورة فيبقى هو لون الرسم."],
+/*65*/["curves","بتظبط نور الصورة وتباينها بمنحنى، وده أدق من النور والتباين العاديين."],
+/*66*/["invert","بيقلب ألوان الصورة لعكسها، الفاتح يبقى غامق والعكس."],
+/*67*/["bw","بيحول الصورة لأبيض وأسود، وتقدر تتحكم في درجة كل لون."],
+/*68*/["cycleBlend","بيلف على أنماط الدمج واحد واحد عشان تشوف شكل كل واحد."],
+/*69*/[BL("normal"),"الوضع العادي: الطبقة بتغطي اللي تحتها من غير أي تأثير."],
+/*70*/["tone:scatter","بيبعثر البكسلات فتتخلط الطبقة مع اللي تحتها بشكل منقّط."],
+/*71*/[BL("darken"),"بيسيب الأغمق بس من الطبقتين."],
+/*72*/[BL("multiply"),"بيغمّق الصورة: اللونين بيتضربوا في بعض (مفيد للظلال)."],
+/*73*/[BL("color-burn"),"بيغمّق ويزود تشبّع الألوان."],
+/*74*/["tone:dark","بيغمّق بحدة أكتر من الضرب العادي."],
+/*75*/[BL("lighten"),"بيسيب الأفتح بس من الطبقتين."],
+/*76*/[BL("screen"),"بيفتّح الصورة: عكس الضرب (مفيد للنور واللمعان)."],
+/*77*/[BL("color-dodge"),"بيفتّح بقوة ويلمّع الألوان."],
+/*78*/["tone:light","بيجمع نور الطبقتين فيفتّح جامد."],
+/*79*/[BL("overlay"),"بيقوّي التباين: بيفتّح الفاتح ويغمّق الغامق."],
+/*80*/[BL("soft-light"),"تباين ناعم وخفيف، كأنه إضاءة هادية."],
+/*81*/[BL("hard-light"),"تباين قوي، كأنه إضاءة حادة."],
+/*82*/["tone:contrast","تباين أقوى وألوان صارخة."],
+/*83*/["tone:contrast","تباين قوي بدرجة حادة."],
+/*84*/["tone:contrast","بيبدّل الألوان حسب درجة الطبقة، تأثير حاد وغريب."],
+/*85*/["tone:contrast","بيحول الألوان لألوان صريحة جدًا (أسود وأبيض وألوان أساسية)."],
+/*86*/[BL("difference"),"بيطلّع الفرق بين الطبقتين، ولو متشابهين بيطلع أسود."],
+/*87*/[BL("exclusion"),"زي الفرق بس أنعم وأقل تباين."],
+/*88*/[BL("hue"),"بياخد درجة اللون من الطبقة بس، ويسيب تشبّع ونور اللي تحتها."],
+/*89*/[BL("saturation"),"بياخد قوة اللون من الطبقة بس."],
+/*90*/[BL("color"),"بيلوّن الصورة بلون الطبقة مع الحفاظ على النور والظل."],
+/*91*/[BL("luminosity"),"بياخد النور والظل من الطبقة بس، من غير ألوانها."],
+/*92*/["opacity","بتغير شفافية الفرشاة بسرعة بالأرقام: 5 يعني نص شفافية، 0 يعني كاملة."],
+/*93*/["channel","بتشوف قناة لون واحدة بس (أحمر أو أخضر أو أزرق) عشان تشتغل عليها."],
+/*94*/["brush","بترسم بالفرشاة بلون الرسم."],
+/*95*/["brushSize","بيصغّر أو بيكبّر حجم الفرشاة."],
+/*96*/["hardness","بيخلي حافة الفرشاة ناعمة أو حادة."],
+/*97*/["eraser","بتمسح بيها الحتة اللي تمر عليها من الصورة."],
+/*98*/["clone","بتنسخ حتة من الصورة وترسمها في مكان تاني، تخفي بيها عيوب."],
+/*99*/["heal","بتشيل الحبوب والعيوب الصغيرة وتخلي المكان يتلون زي اللي حواليه."],
+/*100*/["straight","بتدوس نقطة وبعدين نقطة تانية بالـ Shift فيترسم خط مستقيم بينهم."],
+/*101*/["panel","بيفتح أو بيقفل لوحة إعدادات الفرشاة."],
+/*102*/["gradient","بتعمل تدرج لوني من لون للون."],
+/*103*/["hand","بتمسك الصورة وتحركها على الشاشة من غير ما تغيّر الأداة."],
+/*104*/["text","بتكتب نص جديد على الصورة."],
+/*105*/["textSize","بيكبّر أو بيصغّر حجم الكلام المحدد."],
+/*106*/["textAlign","بيحاذي الكلام يمين أو نص أو شمال."],
+/*107*/["justify","بيوزّع الكلام على عرض الصندوق من الجانبين."],
+/*108*/["leading","بيزود أو بيقلل المسافة بين السطور."],
+/*109*/["tracking","بيزود أو بيقلل المسافة بين الحروف."],
+/*110*/["baseline","بيرفع الحرف أو بينزله عن خط السطر."],
+/*111*/["hscale","بيرجّع عرض الحروف 100% بعد ما اتمطت أو اتضغطت."],
+/*112*/["leading","بيرجّع المسافة بين السطور للحالة التلقائية."],
+/*113*/["tracking","بيرجّع المسافة بين الحروف لصفر."],
+/*114*/["justify","بيشغّل أو بيوقّف تقسيم الكلمة آخر السطر بشرطة."],
+/*115*/["textSel","بتحدد كلمة أو سطر أو فقرة بالكليك المتكرر."],
+/*116*/["charSel","بتحدد حروف بالأسهم من غير ماوس."],
+/*117*/["textMove","بتحرك النص وانت جوه الكتابة من غير ما تغيّر الأداة."],
+/*118*/["textScale","بتكبّر الكلام كله لما تسحب الصندوق."],
+/*119*/["hidetxt","بيخفي التظليل الأزرق عن الكلام المحدد عشان تشوف شكله الحقيقي."],
+/*120*/["newtext","بتعمل نص جديد في طبقة جديدة من غير ما تخرج من النص اللي كنت فيه."],
+/*121*/["liquify","بيفتح أداة تسييح الصورة: بتشد وتحرك وتعدل في ملامح الصورة زي العجين."],
+/*122*/["liqTool","بتزق البكسلات في اتجاه سحبك."],
+/*123*/["face","بتعدل ملامح الوش: العينين والأنف والفم."],
+/*124*/["freeze","بتحمي حتة من التسييح فمتتأثرش، وبترجّعها تتسيّح تاني."],
+/*125*/["recon","بترجّع الحتة اللي سيّحتها لأصلها."],
+/*126*/["galStep","بترجع أو تتقدم خطوة في نافذة الفلاتر."],
+/*127*/["galNew","بتضيف فلتر جديد فوق اللي اتطبّق."],
+/*128*/["gallery","بيفتح معرض الفلاتر عشان تجرب تأثيرات وتشوفها قبل ما تطبقها."],
+/*129*/["repeatF","بيعيد آخر فلتر استخدمته بنفس الإعدادات."],
+/*130*/["puppet","بتحرك أجزاء من الصورة زي العروسة بالدبابيس."],
+/*131*/["fit","بيظبط الصورة تتحط كلها على الشاشة."],
+/*132*/["z100","بيعرض الصورة بحجمها الحقيقي 100%."],
+/*133*/["zin","بيقرّب الصورة."],
+/*134*/["zout","بيبعّد الصورة."],
+/*135*/["zin","بتدوس على الصورة وتقرّب أو بالـ Alt وتبعّد."],
+/*136*/["zin","بتقرّب لحظيًا وانت ماسك، وتسيب فيرجع زي ما كان."],
+/*137*/["docs","بتنتقل من ملف مفتوح للي بعده."],
+/*138*/["screen","بتغيّر شكل الشاشة: عادي أو ملء الشاشة من غير القوايم."],
+/*139*/["canvasColor","بتغيّر لون الخلفية اللي حوالين الصورة."],
+/*140*/["rulers","بيظهر أو بيخفي المساطر على الأطراف."],
+/*141*/["guides","بيظهر أو بيخفي الخطوط المساعدة الزرقا."],
+/*142*/["grid","بيظهر أو بيخفي شبكة المربعات."],
+/*143*/["sguides","بيظهر أو بيخفي الخطوط الذكية اللي بتظهر لما تحاذي حاجات."],
+/*144*/["snapOff","بتوقف التصاق الحاجة بالخطوط مؤقتًا وانت بتحركها."],
+/*145*/["panels","بيظهر أو بيخفي اللوحات الجانبية."],
+/*146*/["rotateView","بتلف الشاشة نفسها من غير ما تلف الصورة، عشان ترسم براحتك."],
+/*147*/["newDoc","بتفتح ملف جديد."],
+/*148*/["open","بتفتح ملف من جهازك."],
+/*149*/["save","بتحفظ الشغل في نفس الملف."],
+/*150*/["saveAs","بتحفظ نسخة باسم أو نوع تاني (زي JPG). (من القايمة، مفيش اختصار)"],
+/*151*/["exportAs","بتطلّع الصورة بحجم وجودة تختارها (للنشر). (من القايمة، مفيش اختصار)"],
+/*152*/["isize","بتكبّر أو بتصغّر الصورة كلها بالأرقام. (من القايمة، مفيش اختصار)"],
+/*153*/["csize","بتزود أو بتقلل مساحة الشغل حوالين الصورة من غير ما تكبّر الصورة. (من القايمة، مفيش اختصار)"],
+/*154*/["closeAll","بتقفل كل الملفات المفتوحة ما عدا الملف اللي قدامك."],
+/*155*/["closeBridge","بتقفل الملف وتفتح برنامج Bridge لإدارة الصور."],
+/*156*/["help","بيفتح المساعدة."],
+/*157*/["kbdDlg","بيفتح شاشة كل الاختصارات عشان تشوفها وتغيّرها بنفسك."],
+/*158*/["move","بتمسك الحاجة وتحركها."],
+/*159*/["marquee","بتحدد مربع أو دايرة بالسحب."],
+/*160*/["crop","بتقص الصورة وتشيل الزيادة اللي برّه الإطار."],
+/*161*/["eyedrop","بتاخد لون من الصورة، وتقيس وتحط ملاحظات."],
+/*162*/["frameTool","بتعمل إطار فاضي وتسحب صورة جواه فتتظبط على حجمه."],
+/*163*/["histBrush","بترجّع حتة من الصورة لحالة قديمة بالفرشاة."],
+/*164*/["dodge","بتفتّح أو بتغمّق حتة محددة، أو بتزود أو تقلل ألوانها."],
+/*165*/["pen","بترسم خط أو شكل بنقط ومنحنيات دقيقة."],
+/*166*/["pathsel","بتحدد خط مرسوم وتعدل نقطة فيه."],
+/*167*/["shape","بترسم شكل جاهز: مربع أو دايرة أو خط."],
+/*168*/["hand","بتحرك الصورة على الشاشة."],
+/*169*/["rotateView","بتلف الشاشة عشان ترسم براحتك."],
+/*170*/["cycleTools","بتدوس نفس الحرف مع Shift فيتنقل بين الأدوات اللي على نفس الحرف."],
+/*171*/["tempTool","بتمسك حرف الأداة فتتحول مؤقتًا، وتسيبه فترجع للأداة اللي كنت فيها."]
+];
+
+return {illus,PL,IL_DEFS,IL_MAP};})();
 // ---------- Icons: one consistent line-icon set (24x24, stroke 1.7) ----------
 const G = {
  layers:'<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
@@ -662,6 +1040,7 @@ function icon(key, cls) {
 
 // ---------- Data prep ----------
 const ENTRIES = RAW.map((e, i) => { e.id = i; return e; });
+ENTRIES.forEach((e, i) => { const x = PL[i]; if (x) { IL_MAP[e.id] = x[0]; e.plain = x[1]; } });
 buildIndex(ENTRIES);
 const hasKeys = e => e.win && e.win !== "—";
 function macOf(e) {
@@ -721,6 +1100,7 @@ function card(e) {
       '<div class="en" dir="ltr">' + e.en + "</div>" +
       (noKey ? '<div class="nokeyline">' + icon("menu") + "<span>مفيش اختصار مؤكد. استخدم القايمة:</span></div>" : '<div class="keys win" dir="ltr" title="اضغط للنسخ"><span class="os">Windows</span>' + keysHtml(e.win, false) + "</div>") +
       (mac ? '<div class="keys mac" dir="ltr"><span class="os">Mac</span>' + keysHtml(mac, true) + "</div>" : "") +
+      illus(e) + '<p class="plain">' + (e.plain || "") + '</p>' +
       '<p class="desc">' + e.desc + "</p>" +
       (e.menu ? '<div class="menu" dir="ltr"><span class="lbl">Menu</span> ' + e.menu.replace(/>/g, "›") + "</div>" : "") +
       '<div class="tags"><span class="' + srcCls + '">' + (e.src === "M" ? "" : icon("check")) + src + "</span>" +
@@ -772,6 +1152,7 @@ function copyText(txt) {
 
 function setTheme(th) { document.documentElement.dataset.theme = th; try { localStorage.setItem("ps-theme", th); } catch (e) {} const b = $("#theme"); b.innerHTML = icon(th === "dark" ? "sun" : "moon"); const m = document.getElementById("tc"); if (m) m.content = th === "dark" ? "#0f1720" : "#f3f6fa"; }
 function init() {
+  document.body.insertAdjacentHTML("afterbegin", IL_DEFS);
   $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
   setTheme(document.documentElement.dataset.theme || "dark");
   $("#chips").innerHTML = '<button class="chip" data-cat="home">الرئيسية</button><button class="chip" data-cat="fav">' + icon("star") + "المفضلة</button>" + CATS.map(c => '<button class="chip" data-cat="' + c.id + '">' + c.ar + "</button>").join("");
