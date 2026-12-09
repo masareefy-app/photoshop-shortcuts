@@ -642,6 +642,14 @@ const EXTRA = {
  "Select and Mask":"اطلع الصوره من ورا,اطلع الشخص من الصوره,افصل الشخص,فصل الصوره عن الخلفيه,قص الشخص",
  "Undo":"الغي اخر حاجه عملتها,ارجع خطوه,خطوه لورا,رجوع"
 };
+E("select","wand","Select > Subject (menu)","تحديد الشخص أو الحاجة أوتوماتيك (Select Subject)","—",
+"أسرع طريقة تخلي فوتوشوب يحدد الشخص أو الحاجة اللي في الصورة لوحده. من القايمة: Select > Subject. بعدها كمّل بـ Select and Mask (Ctrl + Alt + R) عشان تظبط الحواف والشعر، وبعدين اعمل ماسك أو امسح اللي برا التحديد.",
+"اشيل الخلفيه,ازالة الخلفيه,خلفيه بيضا,الخلفيه البيضا,خلفيه بيضه,شيل الخلفيه,امسح الخلفيه,اشيل الخلفيه البيضا,subject,select subject,حدد الشخص,حدد الحاجه,تحديد الشخص,افصل الشخص عن الخلفيه,خلفيه",
+{menu:"Select > Subject", src:"M"});
+E("select","mask","Remove Background (Quick Action)","إزالة الخلفية (Remove Background)","—",
+"بيدور على الشخص ويشيل الخلفية في خطوة واحدة، وبيسيبلك ماسك جاهز تعدل عليه. لازم تكون واقف على طبقة صورة عادية (مش Background مقفولة). لو النتيجة مش مظبوطة، كمّلها بـ Select and Mask.",
+"remove background,remove bg,ازالة الخلفيه,اشيل الخلفيه,خلفيه بيضا,خلفيه بيضه,امسح الخلفيه,شيل الخلفيه,اقطع الخلفيه,قص الخلفيه,quick action,ازاله خلفيه الصوره",
+{menu:"Properties > Quick Actions > Remove Background", src:"M", warn:"مفيش أمر في قايمة Edit اسمه Remove Background في ٢٠٢٠؛ مكانه زرار Quick Action في لوحة Properties (Window > Properties)."});
 RAW.forEach(e=>{ if(EXTRA[e.en]) e.kw=(e.kw?e.kw+",":"")+EXTRA[e.en]; });
 
 const {illus,PL,IL_DEFS,IL_MAP}=(()=>{const IL_MAP={};
@@ -716,6 +724,8 @@ const SC = {
  reselect: () => [photo(), photo() + ants('<circle cx="48" cy="38" r="22"/>')],
  invSel: () => [photo() + ants('<circle cx="48" cy="38" r="20"/>'), photo() + R(0, 0, 96, 72, "#fff", { rx: 9, x: ' opacity=".35"' }) + ants('<rect x="3" y="3" width="90" height="66"/>') + O(48, 38, 20, "#2dd4bf", ' opacity="0"') + ants('<circle cx="48" cy="38" r="20"/>')],
  feather: () => [photo() + ants('<rect x="22" y="16" width="52" height="40"/>'), photo() + '<rect x="22" y="16" width="52" height="40" rx="8" fill="#fff" filter="url(#fBlur)" opacity=".85"/>'],
+ subject: () => [photo() + person("translate(0 0)"), photo() + person("translate(0 0)") + antsF('<circle cx="48" cy="24" r="13"/>', "none") + antsF('<path d="M22 72C22 50 34 42 48 42S74 50 74 72Z"/>', "none")],
+ removebg: () => [photo() + person("translate(0 0)"), R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + person("translate(0 0)")],
  refine: () => [photo() + person("translate(0 0)"), R(0, 0, 96, 72, "url(#chk)", { rx: 9 }) + person("translate(0 0)") + ants('<circle cx="48" cy="30" r="0"/>')],
  qmask: () => [photo() + ants('<circle cx="48" cy="38" r="20"/>'), photo() + R(0, 0, 96, 72, "#f0646a", { rx: 9, x: ' opacity=".5"' }) + O(48, 38, 20, "#fff", ' opacity=".01"') + '<circle cx="48" cy="38" r="20" fill="none" stroke="#fff" stroke-width="2"/>'],
  selAdd: () => [photo() + ants('<circle cx="34" cy="36" r="16"/>') , photo() + ants('<path d="M34 20a16 16 0 1 0 0 32 16 16 0 0 0 11 -4 16 16 0 1 0 0 -24 16 16 0 0 0 -11 -4z"/>')],
@@ -1012,7 +1022,9 @@ const PL = [
 /*168*/["hand","بتحرك الصورة على الشاشة."],
 /*169*/["rotateView","بتلف الشاشة عشان ترسم براحتك."],
 /*170*/["cycleTools","بتدوس نفس الحرف مع Shift فيتنقل بين الأدوات اللي على نفس الحرف."],
-/*171*/["tempTool","بتمسك حرف الأداة فتتحول مؤقتًا، وتسيبه فترجع للأداة اللي كنت فيها."]
+/*171*/["tempTool","بتمسك حرف الأداة فتتحول مؤقتًا، وتسيبه فترجع للأداة اللي كنت فيها."],
+/*172*/["subject","بيخلي فوتوشوب يحدد الشخص أو الحاجة اللي في الصورة لوحده، وتظبط الحواف بعدها من Select and Mask."],
+/*173*/["removebg","بيشيل الخلفية من ورا الشخص في خطوة واحدة، وبيسيبلك ماسك تقدر تعدل عليه."]
 ];
 
 return {illus,PL,IL_DEFS,IL_MAP};})();
@@ -1200,6 +1212,17 @@ try { recents = JSON.parse(localStorage.getItem("ps-rec") || "[]"); } catch (e) 
 function pushRecent(e) { const k = keyOf(e); recents = [k].concat(recents.filter(x => x !== k)).slice(0, 8); try { localStorage.setItem("ps-rec", JSON.stringify(recents)); } catch (x) {} }
 const keyOf = e => e.cat + "|" + e.en;
 const isFav = e => favs.includes(keyOf(e));
+// أول فتح على الجهاز: مفضلة مبدئية لطريقة شيل الخلفية — بتتضاف من غير ما تشيل أي حاجة المستخدم حاططها بنفسه
+try {
+  if (!localStorage.getItem("ps-fav-seed")) {
+    ["Select > Subject (menu)", "Select and Mask", "Eraser tool", "Magic Wand / Quick Selection / Object Selection tool"].forEach(en => {
+      const e = ENTRIES.find(x => x.en === en);
+      if (e && !favs.includes(keyOf(e))) favs.push(keyOf(e));
+    });
+    saveFavs(); localStorage.setItem("ps-fav-seed", "1");
+  }
+} catch (e) {}
+
 
 // ---------- Rendering ----------
 function card(e) {
