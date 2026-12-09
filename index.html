@@ -329,23 +329,29 @@ function parseWin(win) {
   return alts;
 }
 function comboSearch(entries, Q) {
-  const out = [];
+  const exact = [], near = [];
   for (const e of entries) {
     if (e._alts === undefined) e._alts = parseWin(e.win);
-    let best = 0;
+    const bump = (e.pop ? 1 : 0) - (e.lowprio ? 2 : 0);
+    let same = false, subset = 0, shared = 0;
     for (const a of e._alts) {
-      const same = a.keys.size === Q.size && [...Q].every(k => a.keys.has(k));
-      let sc = 0;
-      if (same) sc = a.extra ? 80 : 100;
-      else if ([...Q].every(k => a.keys.has(k))) sc = 40 + Math.round(10 * Q.size / a.keys.size);
-      if (sc > best) best = sc;
+      let n = 0;
+      for (const k of Q) if (a.keys.has(k)) n++;
+      if (n === Q.size) {
+        if (a.keys.size === Q.size) same = true;
+        else subset = Math.max(subset, 40 + Math.round(10 * Q.size / a.keys.size));
+      }
+      if (n > shared) shared = n;
     }
-    if (best) out.push({ e, sc: best + (e.pop ? 1 : 0) - (e.lowprio ? 2 : 0) });
+    if (same) exact.push({ e, sc: 100 + bump });
+    else if (subset) near.push({ e, sc: subset + bump });
+    else if (shared >= 2 || (Q.size === 1 && shared >= 1)) near.push({ e, sc: shared * 10 + bump });
   }
-  out.sort((a, b) => b.sc - a.sc);
-  const exact = out.filter(x => x.sc >= 80);
-  const rest = out.filter(x => x.sc < 80).slice(0, exact.length ? 12 : 25);
-  return { exact: exact.map(x => x.e), related: rest.map(x => x.e) };
+  exact.sort((a, b) => b.sc - a.sc);
+  near.sort((a, b) => b.sc - a.sc);
+  const flat = arr => arr.map(x => x.e);
+  if (exact.length) return { exact: flat(exact), related: flat(near).slice(0, 12), noExact: false };
+  return { exact: [], related: flat(near).slice(0, 3), noExact: true };
 }
 const KEY_LABEL = { ctrl: "Ctrl", shift: "Shift", alt: "Alt", space: "Space", tab: "Tab", backspace: "Backspace", enter: "Enter", esc: "Esc", delete: "Delete", up: "↑", down: "↓", left: "←", right: "→" };
 function comboLabel(Q) {
@@ -359,7 +365,10 @@ function search(entries, q) {
   if (Q) {
     const r = comboSearch(entries, Q);
     const all = r.exact.concat(r.related);
-    if (all.length) { all.combo = comboLabel(Q); all.exactN = r.exact.length; return all; }
+    all.combo = comboLabel(Q);
+    all.exactN = r.exact.length;
+    all.noExact = r.noExact;
+    return all;
   }
   return textSearch(entries, q);
 }
@@ -1226,9 +1235,13 @@ function render() {
     if (res.combo) {
       const ex = res.slice(0, res.exactN), rel = res.slice(res.exactN);
       html += '<div class="sec-h"><h2>الاختصار <span class="combo" dir="ltr">' + res.combo + "</span> بيعمل إيه؟</h2></div>";
-      if (ex.length) html += '<div class="grid">' + ex.map(card).join("") + "</div>";
-      else html += '<div class="empty slim"><p>مفيش اختصار بالمفاتيح دي بالظبط في المرجع.</p><p class="sm">دي أقرب اختصارات فيها نفس المفاتيح:</p></div>';
-      if (rel.length) html += '<div class="sec-h"><h2>' + (ex.length ? "اختصارات تانية فيها نفس المفاتيح" : "أقرب اختصارات") + '</h2><span class="n">' + rel.length + '</span></div><div class="grid">' + rel.map(card).join("") + "</div>";
+      if (ex.length) {
+        html += '<div class="grid">' + ex.map(card).join("") + "</div>";
+        if (rel.length) html += '<div class="sec-h"><h2>اختصارات تانية فيها نفس المفاتيح</h2><span class="n">' + rel.length + '</span></div><div class="grid">' + rel.map(card).join("") + "</div>";
+      } else {
+        html += '<div class="empty slim"><p><strong>مفيش اختصار في المرجع بالمفاتيح دي.</strong></p><p class="sm">' + (rel.length ? "دي أقرب اختصارات:" : "وجرب تكتبه بطريقة تانية، أو اكتب اللي عايز تعمله بالكلام.") + "</p></div>";
+        if (rel.length) html += '<div class="grid">' + rel.map(card).join("") + "</div>";
+      }
     } else {
     html += '<div class="sec-h"><h2>نتايج "' + q.replace(/</g, "&lt;") + '"</h2><span class="n">' + res.length + "</span></div>";
     if (!res.length) html += '<div class="empty">' + icon("search") + '<p>ملقيتش حاجة بالكلمات دي.</p><p class="sm">جرّب كلمة تانية، أو اكتب الاسم بالإنجليزي، أو اكتب الاختصار نفسه (مثلًا Ctrl+E).</p></div>';
