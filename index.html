@@ -116,6 +116,12 @@ kbd b{font-weight:700;margin-inline-end:4px;opacity:.85}
 .card .desc{font-size:13.5px;color:var(--mut)}
 .combo{display:inline-block;font-family:Consolas,monospace;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:0 8px;margin:0 4px}
 .empty.slim{padding:14px 6px}
+.vocal{display:flex;gap:6px;align-items:center;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(52,152,219,.14);border:1px solid rgba(52,152,219,.35);font-size:12px;line-height:1.45;color:var(--fg);max-width:100%;box-sizing:border-box}
+.vocal .vt{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:break-word}
+.vocal[hidden]{display:none}
+#mic[hidden]{display:none}
+[hidden]{display:none!important}
+.vocal .vx{background:none;border:0;color:var(--mu);font-size:13px;padding:2px 4px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1277,10 +1283,39 @@ function init() {
   document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && ev.target.classList.contains("card")) { ev.preventDefault(); ev.target.click(); } });
   let tm; $("#q").addEventListener("input", ev => { clearTimeout(tm); tm = setTimeout(() => { state.q = ev.target.value; render(); }, 120); });
   $("#clear").addEventListener("click", () => { $("#q").value = ""; state.q = ""; render(); $("#q").focus(); });
-  // Voice search (hides itself when not supported)
+  // Voice search: on iPhone/iPad (and any browser without speech) the phone keyboard's mic is the reliable way
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = $("#mic");
-  if (!SR) { mic.hidden = true; } else {
+  const hintTxt = isIOS ? "دوس على المايك اللي على كيبورد الآيفون واتكلم" : "دوس على المايك اللي على كيبورد الموبايل واتكلم، أو اكتب بالإيد";
+  function showVoiceHint(txt) {
+    let h = document.getElementById("vocal");
+    if (!h) {
+      h = document.createElement("div");
+      h.id = "vocal"; h.className = "vocal";
+      h.innerHTML = '<span class="vt"></span><button class="vx" aria-label="قفل">✕</button>';
+      const sb = document.querySelector(".search");
+      if (sb && sb.parentNode) sb.parentNode.insertBefore(h, sb.nextSibling); else document.body.insertBefore(h, document.body.firstChild);
+      h.querySelector(".vx").addEventListener("click", ev => { ev.stopPropagation(); h.hidden = true; try { localStorage.setItem("ps-vh", "1"); } catch (e) {} });
+    }
+    h.querySelector(".vt").textContent = txt || hintTxt;
+    h.hidden = false;
+  }
+  function hideVoiceHint() { const h = document.getElementById("vocal"); if (h) h.hidden = true; }
+  let voiceOK = !!SR && !isIOS;
+  if (!voiceOK) mic.hidden = true;
+  let hinted = false;
+  const maybeHint = () => {
+    if (voiceOK || hinted) return;
+    let off = false; try { off = localStorage.getItem("ps-vh") === "1"; } catch (e) {}
+    if (off) return;
+    hinted = true; showVoiceHint();
+  };
+  $("#q").addEventListener("focus", maybeHint);
+  $("#q").addEventListener("click", maybeHint);
+  $("#q").addEventListener("pointerdown", maybeHint);
+  $("#q").addEventListener("input", ev => { if (!voiceOK && ev.target.value) hideVoiceHint(); });
+  if (voiceOK) {
     let rec = null, on = false;
     mic.addEventListener("click", () => {
       if (on && rec) { try { rec.stop(); } catch (e) {} return; }
@@ -1288,10 +1323,10 @@ function init() {
         rec = new SR(); rec.lang = "ar-EG"; rec.interimResults = false; rec.maxAlternatives = 1;
         rec.onstart = () => { on = true; mic.classList.add("rec"); toast("اتكلم دلوقتي..."); };
         rec.onresult = e => { const t = e.results[0][0].transcript; $("#q").value = t; state.q = t; render(); };
-        rec.onerror = () => { toast("الصوت مش شغال دلوقتي، اكتب بالإيد"); };
+        rec.onerror = () => { voiceOK = false; mic.hidden = true; mic.classList.remove("rec"); showVoiceHint(); };
         rec.onend = () => { on = false; mic.classList.remove("rec"); };
         rec.start();
-      } catch (e) { mic.hidden = true; }
+      } catch (e) { voiceOK = false; mic.hidden = true; showVoiceHint(); }
     });
   }
   try{const p=new URLSearchParams(location.search);if(p.get('q')){state.q=p.get('q');$('#q').value=state.q}else if(p.get('cat')){state.cat=p.get('cat')}}catch(e){}
